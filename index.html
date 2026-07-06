@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coordinated demand flexibility — Digital Energy Grid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --amber:#FFBE57; --orange:#F89F64; --coral:#F37766;
+    --deep-orange:#F36F39; --beckn-orange:#F97316;
+    --grad:linear-gradient(90deg,#FFBE57 0%,#F89F64 50%,#F37766 100%);
+    --ink:#1A1818; --ink-soft:#141414;
+    --body:#3a3f4a; --body-2:#59596A; --muted:#8a8794;
+    --cream:#FFF8F3; --warm-paper:#FFF7ED; --peach:#FFE1BA;
+    --page:#FCFAF6; --white:#FFFFFF; --line:#EBE6DF;
+    --shadow:0 1px 2px rgba(40,25,10,.04), 0 12px 30px -16px rgba(180,90,40,.22);
+    --maxw:1120px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--page); color:var(--ink);
+    font-family:"DM Sans",system-ui,sans-serif; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(rgba(243,111,57,.07) 1px, transparent 1px);
+    background-size:22px 22px;
+  }
+  .wrap{max-width:var(--maxw); margin:0 auto; padding:0 28px}
+  h1,h2,h3{font-family:"Poppins",sans-serif; color:var(--ink-soft); margin:0; line-height:1.12; letter-spacing:-.02em}
+
+  .eyebrow{
+    font-family:"Poppins",sans-serif; font-weight:600; font-size:12px;
+    letter-spacing:.18em; text-transform:uppercase; color:var(--deep-orange);
+    display:inline-flex; align-items:center; gap:10px;
+  }
+  .eyebrow::before{content:""; width:26px; height:2px; border-radius:2px; background:var(--grad)}
+
+  /* ---- top bar ---- */
+  .topbar{position:sticky; top:0; z-index:20; backdrop-filter:saturate(1.4) blur(8px);
+    background:rgba(252,250,246,.78); border-bottom:1px solid var(--line)}
+  .topbar .wrap{display:flex; align-items:center; justify-content:space-between; height:64px}
+  .brand{display:flex; align-items:center; gap:12px; font-family:"Poppins",sans-serif; font-weight:600; font-size:15px; color:var(--ink-soft); letter-spacing:-.01em}
+  .brand .mark{width:26px; height:26px; border-radius:8px; background:var(--grad); position:relative; box-shadow:0 4px 10px -3px rgba(243,111,57,.55)}
+  .brand .mark::after{content:""; position:absolute; inset:7px; border:2px solid rgba(255,255,255,.92); border-radius:50%; border-right-color:transparent}
+  .brand small{color:var(--muted); font-weight:500}
+  .topbar a.site{font-family:"Poppins",sans-serif; font-weight:500; font-size:13px; color:var(--body); text-decoration:none; transition:color .2s}
+  .topbar a.site:hover{color:var(--deep-orange)}
+
+  /* ---- hero ---- */
+  .hero{padding:74px 0 56px}
+  .hero-grid{display:grid; grid-template-columns:1.05fr .95fr; gap:54px; align-items:center}
+  .hero h1{font-size:clamp(34px,5vw,56px); font-weight:700; margin:18px 0 0}
+  .hero .lede{font-size:clamp(17px,2vw,20px); color:var(--body); max-width:34ch; margin:20px 0 0}
+  .pillrow{display:flex; flex-wrap:wrap; gap:8px; margin-top:26px}
+  .pill{font-family:"Poppins",sans-serif; font-size:12.5px; font-weight:500; color:var(--ink-soft);
+    background:var(--white); border:1px solid var(--line); border-radius:999px; padding:7px 14px; box-shadow:var(--shadow)}
+  .pill b{color:var(--deep-orange); font-weight:600}
+
+  /* peak-shaving figure */
+  .figure{background:var(--white); border:1px solid var(--line); border-radius:20px; padding:22px 22px 16px; box-shadow:var(--shadow)}
+  .figure .cap{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:6px}
+  .figure .cap span{font-family:"Poppins",sans-serif; font-weight:600; font-size:13px; color:var(--ink-soft)}
+  .figure .cap em{font-style:normal; font-size:12px; color:var(--muted)}
+  .legend{display:flex; gap:18px; margin-top:10px; flex-wrap:wrap}
+  .legend i{display:inline-flex; align-items:center; gap:7px; font-size:12px; color:var(--body-2)}
+  .legend i .sw{width:16px; height:3px; border-radius:3px; display:inline-block}
+  .legend i .sw.base{background:transparent; border-top:2px dashed #c9bdae; height:0}
+  .legend i .sw.flex{background:var(--grad)}
+  .legend i .sw.saved{background:rgba(248,159,100,.32); height:11px; border-radius:3px}
+
+  svg .draw{stroke-dasharray:1; stroke-dashoffset:1; animation:draw 2.1s .25s ease forwards}
+  svg .saved-fill{opacity:0; animation:fade 1s 1.5s ease forwards}
+  svg .pulse{transform-origin:center; animation:pulse 2.4s 2s ease-in-out infinite}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  @keyframes fade{to{opacity:1}}
+  @keyframes pulse{0%,100%{opacity:.55; r:4} 50%{opacity:1; r:6}}
+
+  /* ---- facets ---- */
+  .facets{padding:18px 0 8px}
+  .facet-grid{display:grid; grid-template-columns:1fr 1fr; gap:24px}
+  .facet{background:var(--white); border:1px solid var(--line); border-radius:18px; padding:30px 30px 32px; box-shadow:var(--shadow); position:relative; overflow:hidden}
+  .facet::before{content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--grad)}
+  .facet .ic{width:40px; height:40px; border-radius:11px; background:var(--cream); border:1px solid var(--peach); display:flex; align-items:center; justify-content:center; margin-bottom:16px}
+  .facet h3{font-size:20px; font-weight:600; margin-bottom:10px}
+  .facet p{margin:0; color:var(--body); font-size:15.5px}
+
+  /* ---- how DEG ---- */
+  .how{padding:64px 0 8px}
+  .how-head{max-width:62ch}
+  .how-head h2{font-size:clamp(26px,3.4vw,36px); font-weight:700; margin:16px 0 14px}
+  .how-head p{color:var(--body); font-size:16.5px; margin:0}
+  .how-head .nocentral{display:inline-flex; align-items:center; gap:9px; margin-top:18px; font-family:"Poppins",sans-serif; font-weight:600; font-size:13.5px; color:var(--deep-orange); background:var(--warm-paper); border:1px dashed var(--orange); border-radius:999px; padding:8px 16px}
+  .chips{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:34px}
+  .chip{background:var(--white); border:1px solid var(--line); border-radius:14px; padding:18px 16px; box-shadow:var(--shadow); transition:transform .25s ease, box-shadow .25s ease; will-change:transform}
+  .chip:hover{transform:translateY(-4px); box-shadow:0 1px 2px rgba(40,25,10,.05), 0 22px 38px -20px rgba(243,111,57,.5)}
+  .chip .dot{width:34px; height:34px; border-radius:50%; background:var(--grad); display:flex; align-items:center; justify-content:center; margin-bottom:13px; box-shadow:0 4px 10px -4px rgba(243,111,57,.6)}
+  .chip h3{font-family:"Poppins",sans-serif; font-size:14.5px; font-weight:600; color:var(--ink-soft)}
+  .chip span{display:block; font-size:12.5px; color:var(--body-2); margin-top:3px}
+
+  /* ---- in action (signature trail) ---- */
+  .action{padding:66px 0 26px}
+  .action .head{text-align:center; max-width:60ch; margin:0 auto}
+  .action .head h2{font-size:clamp(26px,3.4vw,38px); font-weight:700; margin:14px 0 12px}
+  .action .head p{color:var(--body); font-size:16px; margin:0 auto}
+  .action .eyebrow{justify-content:center}
+  .action .eyebrow::before{display:none}
+
+  .trail{position:relative; margin-top:48px; display:grid; grid-template-columns:repeat(5,1fr); gap:14px}
+  .trail .line{position:absolute; top:31px; left:8%; right:8%; height:3px; background:var(--line); border-radius:3px; overflow:hidden; z-index:0}
+  .trail .line::after{content:""; position:absolute; inset:0; background:var(--grad); transform:scaleX(0); transform-origin:left; transition:transform 1.8s ease}
+  .trail.go .line::after{transform:scaleX(1)}
+  .step{position:relative; z-index:1; text-align:center; opacity:0; transform:translateY(14px); transition:opacity .55s ease, transform .55s ease}
+  .trail.go .step{opacity:1; transform:none}
+  .trail.go .step:nth-child(2){transition-delay:.15s}
+  .trail.go .step:nth-child(3){transition-delay:.45s}
+  .trail.go .step:nth-child(4){transition-delay:.75s}
+  .trail.go .step:nth-child(5){transition-delay:1.05s}
+  .trail.go .step:nth-child(6){transition-delay:1.4s}
+  .node{width:64px; height:64px; border-radius:50%; margin:0 auto 16px; background:var(--white);
+    border:2px solid var(--peach); display:flex; align-items:center; justify-content:center; box-shadow:var(--shadow)}
+  .step.final .node{background:var(--grad); border-color:transparent; box-shadow:0 10px 24px -8px rgba(243,111,57,.7)}
+  .step .k{font-family:"Poppins",sans-serif; font-size:11px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--deep-orange)}
+  .step h3{font-family:"Poppins",sans-serif; font-size:16px; font-weight:600; margin:5px 0 7px}
+  .step p{font-size:13.5px; color:var(--body); margin:0; padding:0 6px}
+  .receipt{margin-top:13px; display:inline-flex; align-items:center; gap:8px; font-family:"Poppins",sans-serif; font-size:11.5px; font-weight:500; color:var(--ink-soft); background:var(--cream); border:1px solid var(--peach); border-radius:8px; padding:6px 10px}
+  .receipt .ok{width:15px; height:15px; border-radius:50%; background:var(--grad); display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto}
+  .receipt code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--deep-orange)}
+
+  /* ---- footer ---- */
+  .foot{margin-top:40px; border-top:1px solid var(--line); background:rgba(255,247,237,.5)}
+  .foot .wrap{display:flex; align-items:center; justify-content:space-between; gap:20px; padding-top:26px; padding-bottom:26px; flex-wrap:wrap}
+  .foot p{margin:0; font-size:13.5px; color:var(--body-2); max-width:52ch}
+  .foot a{font-family:"Poppins",sans-serif; font-weight:600; font-size:14px; color:var(--deep-orange); text-decoration:none}
+  .foot a:hover{text-decoration:underline}
+
+  /* icons */
+  .ico{width:22px; height:22px; stroke:var(--deep-orange); fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+  .dot .ico{width:17px; height:17px; stroke:#fff}
+  .node .ico{width:27px; height:27px; stroke:var(--deep-orange)}
+  .step.final .node .ico{stroke:#fff}
+
+  a:focus-visible,.chip:focus-visible{outline:3px solid var(--beckn-orange); outline-offset:3px; border-radius:8px}
+
+  @media (max-width:880px){
+    .hero-grid{grid-template-columns:1fr; gap:36px}
+    .facet-grid{grid-template-columns:1fr}
+    .chips{grid-template-columns:1fr 1fr}
+    .trail{grid-template-columns:1fr; gap:0}
+    .trail .line{left:31px; top:0; bottom:0; width:3px; height:auto; right:auto}
+    .trail .line::after{transform-origin:top; transform:scaleY(0)}
+    .trail.go .line::after{transform:scaleY(1)}
+    .step{display:grid; grid-template-columns:64px 1fr; gap:18px; text-align:left; padding:14px 0; align-items:start}
+    .node{margin:0}
+    .step p{padding:0}
+    .receipt{margin-top:10px}
+    .action .head{text-align:left}
+    .action .eyebrow{justify-content:flex-start}
+  }
+  @media (max-width:520px){
+    .chips{grid-template-columns:1fr}
+    .wrap{padding:0 20px}
+    .facet{padding:26px 22px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important; transition:none !important}
+    svg .draw{stroke-dashoffset:0}
+    svg .saved-fill{opacity:1}
+    .trail .line::after{transform:scaleX(1)}
+    .trail .step{opacity:1; transform:none}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      Digital Energy Grid <small>· DEG</small>
+    </div>
+    <a class="site" href="https://energy.becknprotocol.io" target="_blank" rel="noopener">energy.becknprotocol.io →</a>
+  </div>
+</header>
+
+<main>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow">Digital Energy Grid · Capability</span>
+        <h1>Coordinated demand flexibility</h1>
+        <p class="lede">Turning everyday flexible assets into grid support — coordinated, measured, and settled.</p>
+        <div class="pillrow">
+          <span class="pill"><b>Consumers</b></span>
+          <span class="pill">Businesses</span>
+          <span class="pill">Buildings</span>
+          <span class="pill">EVs</span>
+          <span class="pill">Batteries</span>
+        </div>
+      </div>
+
+      <!-- peak-shaving figure -->
+      <div class="figure" role="img" aria-label="A daily demand curve: the evening peak is shaved down when coordinated flexible assets respond.">
+        <div class="cap"><span>Evening peak, shaved</span><em>load across a day</em></div>
+        <svg viewBox="0 0 440 220" width="100%" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#FFBE57"/><stop offset="0.5" stop-color="#F89F64"/><stop offset="1" stop-color="#F37766"/>
+            </linearGradient>
+            <linearGradient id="save" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#F89F64" stop-opacity="0.34"/><stop offset="1" stop-color="#FFBE57" stop-opacity="0.04"/>
+            </linearGradient>
+          </defs>
+          <!-- baseline grid -->
+          <g stroke="#EFE9E1" stroke-width="1">
+            <line x1="30" y1="40" x2="425" y2="40"/><line x1="30" y1="90" x2="425" y2="90"/>
+            <line x1="30" y1="140" x2="425" y2="140"/><line x1="30" y1="185" x2="425" y2="185"/>
+          </g>
+          <!-- saved wedge (between would-be peak and flattened) -->
+          <path class="saved-fill" fill="url(#save)"
+            d="M210,150 C240,55 270,55 300,118 C330,160 350,158 360,156 L360,150 C350,150 332,150 300,150 C272,150 240,150 210,150 Z"/>
+          <!-- would-be peak (dashed) -->
+          <path d="M30,165 C70,160 100,150 135,150 C175,150 195,150 210,150 C245,150 270,40 300,40 C330,40 350,150 360,150 C390,150 410,158 425,160"
+            fill="none" stroke="#c9bdae" stroke-width="2" stroke-dasharray="4 5"/>
+          <!-- flattened (coordinated flexibility) -->
+          <path class="draw" pathLength="1"
+            d="M30,165 C70,160 100,150 135,150 C175,150 195,150 210,150 C245,150 270,118 300,118 C330,118 350,150 360,150 C390,150 410,158 425,160"
+            fill="none" stroke="url(#line)" stroke-width="3.4" stroke-linecap="round"/>
+          <circle class="pulse" cx="300" cy="118" r="4.5" fill="#F37766"/>
+        </svg>
+        <div class="legend">
+          <i><span class="sw base"></span>Without flexibility</i>
+          <i><span class="sw flex"></span>Coordinated response</i>
+          <i><span class="sw saved"></span>Peak avoided</i>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FACETS: what it does / why it matters -->
+  <section class="facets">
+    <div class="wrap facet-grid">
+      <article class="facet">
+        <div class="ic" aria-hidden="true">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M5 14h4l2-6 2 12 2-8h4"/><path d="M3 20h18"/></svg>
+        </div>
+        <span class="eyebrow">What it does</span>
+        <h3 style="margin-top:12px">Flex on demand</h3>
+        <p>Lets consumers, businesses, buildings, EVs, batteries, and other flexible assets reduce, shift, store, or supply energy when the grid needs support.</p>
+      </article>
+
+      <article class="facet">
+        <div class="ic" aria-hidden="true">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/></svg>
+        </div>
+        <span class="eyebrow">Why it matters</span>
+        <h3 style="margin-top:12px">Value that's hard to capture</h3>
+        <p>Flexibility can cut peaks, defer costly upgrades, and reward participants — but enrollment, consent, dispatch, measurement, and settlement are fragmented and often disputed.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- HOW DEG ENABLES IT -->
+  <section class="how">
+    <div class="wrap">
+      <div class="how-head">
+        <span class="eyebrow">How DEG enables it</span>
+        <h2>Shared infrastructure, end to end</h2>
+        <p>DEG provides common rails for every step of a flexibility programme — so any party can discover, enrol, dispatch, measure, verify, and settle against the same evidence.</p>
+        <span class="nocentral">
+          <svg class="ico" viewBox="0 0 24 24" style="width:16px;height:16px;stroke:var(--deep-orange)"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          No central platform required
+        </span>
+      </div>
+
+      <div class="chips">
+        <div class="chip" tabindex="0">
+          <span class="dot" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+          <h3>Programme discovery</h3><span>Find the right programme to join</span>
+        </div>
+        <div class="chip" tabindex="0">
+          <span class="dot" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.3 3.1-5 7-5s7 1.7 7 5"/></svg></span>
+          <h3>Identity</h3><span>Know who each party is</span>
+        </div>
+        <div class="chip" tabindex="0">
+          <span class="dot" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.2 3 7.4 7 9 4-1.6 7-4.8 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <h3>Consent</h3><span>Permission, on the record</span>
+        </div>
+        <div class="chip" tabindex="0">
+          <span class="dot" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg></span>
+          <h3>Asset capability</h3><span>What an asset can offer</span>
+        </div>
+        <div class="chip" tabindex="0">
+          <span class="dot" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
+          <h3>Dispatch</h3><span>Signal assets on an event</span>
+        </div>
+        <div class="chip" tabindex="0">
+          <span class="dot" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M3 17l5-5 4 3 6-8"/><path d="M16 7h4v4"/></svg></span>
+          <h3>Measurement</h3><span>Capture the real response</span>
+        </div>
+        <div class="chip" tabindex="0">
+          <span class="dot" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg></span>
+          <h3>Verification</h3><span>Confirm impact vs baseline</span>
+        </div>
+        <div class="chip" tabindex="0">
+          <span class="dot" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M8 15h4"/></svg></span>
+          <h3>Settlement evidence</h3><span>Proof to pay against</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- IN ACTION — signature verifiable trail -->
+  <section class="action">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow">In action</span>
+        <h2>One grid event, one verifiable trail</h2>
+        <p>A consumer enrols a smart appliance in a peak-reduction programme. When the grid calls, the asset responds — and every step leaves evidence you can settle against.</p>
+      </div>
+
+      <div class="trail" id="trail">
+        <div class="line" aria-hidden="true"></div>
+
+        <div class="step">
+          <div class="node" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>
+          <div><div class="k">Step 1</div><h3>Enrol</h3><p>A consumer enrols a smart appliance in a peak-reduction programme.</p></div>
+        </div>
+
+        <div class="step">
+          <div class="node" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
+          <div><div class="k">Step 2</div><h3>Grid event</h3><p>The grid needs support, and the programme calls for a reduction.</p></div>
+        </div>
+
+        <div class="step">
+          <div class="node" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h4l2-7 2 14 2-7h4"/></svg></div>
+          <div><div class="k">Step 3</div><h3>Respond</h3><p>The asset responds — shifting or trimming its load automatically.</p></div>
+        </div>
+
+        <div class="step">
+          <div class="node" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg></div>
+          <div><div class="k">Step 4</div><h3>Verify</h3><p>DEG verifies the impact against a standard baseline.</p></div>
+        </div>
+
+        <div class="step final">
+          <div class="node" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M8 15h5"/></svg></div>
+          <div>
+            <div class="k">Step 5</div><h3>Credit</h3><p>A credit arrives, backed by a verifiable trail.</p>
+            <span class="receipt"><span class="ok" aria-hidden="true"><svg viewBox="0 0 24 24" style="width:9px;height:9px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12l4 4 10-10"/></svg></span>verified · baseline ✓ · <code>#a7f3c2</code></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Coordinated demand flexibility is one capability of the Digital Energy Grid — open, shared infrastructure for energy coordination.</p>
+    <a href="https://energy.becknprotocol.io" target="_blank" rel="noopener">energy.becknprotocol.io →</a>
+  </div>
+</footer>
+
+<script>
+  (function(){
+    var trail = document.getElementById('trail');
+    if(!trail) return;
+    if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      trail.classList.add('go'); return;
+    }
+    if(!('IntersectionObserver' in window)){ trail.classList.add('go'); return; }
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){ trail.classList.add('go'); io.disconnect(); }
+      });
+    }, {threshold:0.3});
+    io.observe(trail);
+  })();
+</script>
+</body>
+</html>
